@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avaliador de Prompts</title>
+<style>
+  :root {
+    --navy: #0F172A;
+    --navy-2: #1E293B;
+    --fundo: #F8FAFC;
+    --branco: #FFFFFF;
+    --borda: #E2E8F0;
+    --cinza: #64748B;
+    --cinza-claro: #94A3B8;
+    --teal: #0D9488;
+    --teal-claro: #CCFBF1;
+    --laranja: #EA580C;
+    --laranja-claro: #FFEDD5;
+    --amarelo: #CA8A04;
+    --amarelo-claro: #FEF9C3;
+    --vermelho: #DC2626;
+    --vermelho-claro: #FEE2E2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--fundo);
+    color: var(--navy);
+    font-family: Calibri, "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 24px 16px 40px; }
+
+  header { margin-bottom: 20px; }
+  .tag {
+    display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--teal); background: var(--teal-claro);
+    padding: 4px 10px; border-radius: 999px;
+  }
+  h1 { font-size: 28px; line-height: 1.2; margin: 10px 0 6px; }
+  h1 span { color: var(--laranja); }
+  .sub { color: var(--cinza); margin: 0; }
+
+  .card {
+    background: var(--branco); border: 1px solid var(--borda); border-radius: 14px;
+    padding: 20px; margin-bottom: 16px;
+  }
+  label { font-weight: 700; display: block; margin-bottom: 8px; }
+  textarea {
+    width: 100%; min-height: 130px; resize: vertical; padding: 12px 14px;
+    border: 1px solid var(--borda); border-radius: 10px; font: inherit; color: var(--navy);
+    background: var(--fundo);
+  }
+  textarea:focus { outline: 2px solid var(--teal); outline-offset: 1px; background: var(--branco); }
+  .linha-acoes { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+  .contador { color: var(--cinza-claro); font-size: 13px; margin-left: auto; }
+
+  button {
+    font: inherit; font-weight: 700; border: 0; border-radius: 10px; cursor: pointer;
+    padding: 11px 20px;
+  }
+  .btn-principal { background: var(--laranja); color: var(--branco); }
+  .btn-principal:hover { background: #C2410C; }
+  .btn-principal:disabled { background: var(--cinza-claro); cursor: wait; }
+  .btn-sec { background: var(--branco); color: var(--navy); border: 1px solid var(--borda); }
+  .btn-sec:hover { border-color: var(--teal); color: var(--teal); }
+  .btn-teal { background: var(--teal); color: var(--branco); }
+  .btn-teal:hover { background: #0F766E; }
+
+  .carregando { display: none; align-items: center; gap: 10px; color: var(--cinza); margin-top: 14px; }
+  .carregando.on { display: flex; }
+  .spin {
+    width: 18px; height: 18px; border: 3px solid var(--teal-claro); border-top-color: var(--teal);
+    border-radius: 50%; animation: gira 0.8s linear infinite;
+  }
+  @keyframes gira { to { transform: rotate(360deg); } }
+
+  .erro {
+    display: none; background: var(--vermelho-claro); color: var(--vermelho);
+    border-radius: 10px; padding: 12px 14px; margin-top: 14px; font-weight: 600;
+  }
+  .erro.on { display: block; }
+
+  #resultado { display: none; }
+  #resultado.on { display: block; }
+
+  .topo-resultado { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+  .nota {
+    width: 110px; height: 110px; border-radius: 50%; flex-shrink: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: var(--navy); color: var(--branco); border: 6px solid var(--teal);
+  }
+  .nota b { font-size: 40px; line-height: 1; }
+  .nota small { font-size: 13px; color: var(--cinza-claro); }
+  .nota.baixa { border-color: var(--vermelho); }
+  .nota.media { border-color: var(--laranja); }
+  .topo-texto { flex: 1; min-width: 220px; }
+  .tipo { font-size: 13px; font-weight: 700; color: var(--teal); text-transform: uppercase; letter-spacing: .06em; }
+  .resumo { font-size: 18px; margin: 4px 0 0; }
+
+  h2 { font-size: 18px; margin: 0 0 12px; }
+  .criterios { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+  .crit { border: 1px solid var(--borda); border-radius: 10px; padding: 10px 12px; background: var(--fundo); }
+  .crit-top { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+  .selo { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin-left: auto; white-space: nowrap; }
+  .selo.ok { background: var(--teal-claro); color: #0F766E; }
+  .selo.parcial { background: var(--amarelo-claro); color: var(--amarelo); }
+  .selo.faltou { background: var(--laranja-claro); color: var(--laranja); }
+  .crit p { margin: 4px 0 0; color: var(--cinza); font-size: 14px; }
+
+  ul.lista { margin: 0; padding-left: 20px; }
+  ul.lista li { margin-bottom: 4px; }
+  .duas-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  .sugerido { border: 2px solid var(--teal); }
+  .sugerido-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .sugerido-top h2 { margin: 0; }
+  .sugerido-top .linha-acoes { margin: 0 0 0 auto; }
+  #promptSugerido { min-height: 220px; background: var(--fundo); }
+  .dica-colchete { color: var(--cinza); font-size: 14px; margin: 8px 0 0; }
+  .copiado { color: var(--teal); font-weight: 700; font-size: 14px; }
+
+  footer { text-align: center; color: var(--cinza-claro); font-size: 13px; margin-top: 10px; }
+
+  @media (max-width: 640px) {
+    h1 { font-size: 23px; }
+    .duas-col { grid-template-columns: 1fr; }
+    .nota { width: 90px; height: 90px; }
+    .nota b { font-size: 32px; }
+    .contador { width: 100%; margin-left: 0; }
+    .sugerido-top .linha-acoes { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <span class="tag">Treinamento de IA</span>
+    <h1>Avaliador de <span>Prompts</span></h1>
+    <p class="sub">Cole o pedido que você faria para a IA. O Gemini dá uma nota, mostra o que faltou e sugere uma versão melhor.</p>
+  </header>
+
+  <div class="card">
+    <label for="entrada">Seu prompt</label>
+    <textarea id="entrada" maxlength="4000"
+      placeholder="Ex.: Preciso de uma ata da reunião de hoje com a equipe administrativa sobre a confraternização de fim de ano. Ficou decidido que cada pessoa vai contribuir com R$ 50 e que a festa será no dia 19/12. Pode deixar o texto formal?"></textarea>
+    <div class="linha-acoes">
+      <button class="btn-principal" id="btnAvaliar">Avaliar</button>
+      <button class="btn-sec" id="btnExemplo" type="button">Usar exemplo</button>
+      <button class="btn-sec" id="btnLimpar" type="button">Limpar</button>
+      <span class="contador" id="contador">0 / 4000</span>
+    </div>
+    <div class="carregando" id="carregando"><div class="spin"></div> O Gemini está avaliando seu prompt...</div>
+    <div class="erro" id="erro"></div>
+  </div>
+
+  <div id="resultado">
+    <div class="card">
+      <div class="topo-resultado">
+        <div class="nota" id="nota"><b id="notaValor">0</b><small>de 10</small></div>
+        <div class="topo-texto">
+          <div class="tipo" id="tipo"></div>
+          <p class="resumo" id="resumo"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>O que o seu prompt tem e o que faltou</h2>
+      <div class="criterios" id="criterios"></div>
+    </div>
+
+    <div class="duas-col">
+      <div class="card">
+        <h2>Pontos fortes</h2>
+        <ul class="lista" id="pontosFortes"></ul>
+      </div>
+      <div class="card">
+        <h2>Dicas para melhorar</h2>
+        <ul class="lista" id="dicas"></ul>
+      </div>
+    </div>
+
+    <div class="card sugerido">
+      <div class="sugerido-top">
+        <h2>Prompt sugerido</h2>
+        <div class="linha-acoes">
+          <span class="copiado" id="copiado"></span>
+          <button class="btn-teal" id="btnCopiar" type="button">Copiar prompt</button>
+        </div>
+      </div>
+      <textarea id="promptSugerido"></textarea>
+      <p class="dica-colchete">Troque o que estiver entre [colchetes] pelas informações reais antes de usar no Gemini.</p>
+    </div>
+  </div>
+
+  <footer>Feito com Gemini · v5 · Não coloque dados sigilosos ou pessoais no prompt.</footer>
+</div>
+
+<script>
+  var EXEMPLO = 'Preciso de uma ata da reunião de hoje com a equipe administrativa sobre a confraternização de fim de ano. Ficou decidido que cada pessoa vai contribuir com R$ 50 e que a festa será no dia 19/12. Pode deixar o texto formal?';
+  var ROTULOS = { ok: 'Tem', parcial: 'Incompleto', faltou: 'Faltou' };
+
+  var pedidoAtual = 0;
+  var $ = function (id) { return document.getElementById(id); };
+  var entrada = $('entrada');
+
+  entrada.addEventListener('input', atualizarContador);
+  $('btnExemplo').onclick = function () { entrada.value = EXEMPLO; atualizarContador(); entrada.focus(); };
+  $('btnLimpar').onclick = function () {
+    entrada.value = ''; atualizarContador();
+    $('resultado').classList.remove('on'); mostrarErro('');
+    entrada.focus();
+  };
+  $('btnAvaliar').onclick = avaliar;
+  entrada.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) avaliar();
+  });
+  $('btnCopiar').onclick = copiar;
+
+  function atualizarContador() { $('contador').textContent = entrada.value.length + ' / 4000'; }
+
+  function avaliar() {
+    var texto = entrada.value.trim();
+    if (!texto) { mostrarErro('Escreva um prompt (ou clique em "Usar exemplo") antes de avaliar.'); return; }
+    mostrarErro('');
+    carregando(true);
+    var pedido = ++pedidoAtual;
+    var limite = setTimeout(function () {
+      if (pedido !== pedidoAtual) return;
+      pedidoAtual++;
+      carregando(false);
+      mostrarErro('O Gemini demorou demais para responder. Espere um minuto e clique em Avaliar de novo.');
+    }, 50000);
+    google.script.run
+      .withSuccessHandler(function (r) {
+        if (pedido !== pedidoAtual) return;
+        clearTimeout(limite); carregando(false); mostrarResultado(r);
+      })
+      .withFailureHandler(function (e) {
+        if (pedido !== pedidoAtual) return;
+        clearTimeout(limite);
+        carregando(false);
+        var msg = (e && e.message) ? e.message.replace(/^Error:\s*/, '') : 'Algo deu errado. Tente novamente.';
+        mostrarErro(msg);
+      })
+      .avaliarPrompt(texto);
+  }
+
+  function carregando(on) {
+    $('btnAvaliar').disabled = on;
+    $('btnAvaliar').textContent = on ? 'Avaliando...' : 'Avaliar';
+    $('carregando').classList.toggle('on', on);
+  }
+
+  function mostrarErro(msg) {
+    $('erro').textContent = msg;
+    $('erro').classList.toggle('on', !!msg);
+  }
+
+  function mostrarResultado(r) {
+    var notaEl = $('nota');
+    $('notaValor').textContent = r.nota;
+    notaEl.classList.remove('baixa', 'media');
+    if (r.nota <= 4) notaEl.classList.add('baixa');
+    else if (r.nota <= 7) notaEl.classList.add('media');
+
+    $('tipo').textContent = r.tipo;
+    $('resumo').textContent = r.resumo;
+
+    var box = $('criterios');
+    box.innerHTML = '';
+    r.criterios.forEach(function (c) {
+      var d = document.createElement('div');
+      d.className = 'crit';
+      var top = document.createElement('div'); top.className = 'crit-top';
+      var nome = document.createElement('span'); nome.textContent = c.nome;
+      var selo = document.createElement('span'); selo.className = 'selo ' + c.status;
+      selo.textContent = ROTULOS[c.status] || c.status;
+      top.appendChild(nome); top.appendChild(selo);
+      var p = document.createElement('p'); p.textContent = c.comentario;
+      d.appendChild(top); d.appendChild(p);
+      box.appendChild(d);
+    });
+
+    preencherLista('pontosFortes', r.pontosFortes, 'Ainda não há pontos fortes claros. Tudo bem, o prompt sugerido mostra o caminho.');
+    preencherLista('dicas', r.dicas, 'Seu prompt já está muito bom!');
+
+    $('promptSugerido').value = r.promptSugerido;
+    $('copiado').textContent = '';
+
+    $('resultado').classList.add('on');
+    $('resultado').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function preencherLista(id, itens, vazio) {
+    var ul = $(id);
+    ul.innerHTML = '';
+    (itens && itens.length ? itens : [vazio]).forEach(function (t) {
+      var li = document.createElement('li'); li.textContent = t; ul.appendChild(li);
+    });
+  }
+
+  // Copiar: tenta a API moderna e, se o navegador bloquear (comum dentro do Google Sites), usa a seleção do texto.
+  function copiar() {
+    var area = $('promptSugerido');
+    var texto = area.value;
+    var ok = function () { $('copiado').textContent = 'Copiado!'; setTimeout(function () { $('copiado').textContent = ''; }, 2500); };
+    var reserva = function () {
+      area.focus(); area.select(); area.setSelectionRange(0, texto.length);
+      var deu = false;
+      try { deu = document.execCommand('copy'); } catch (e) {}
+      if (deu) ok();
+      else $('copiado').textContent = 'Texto selecionado: aperte Ctrl+C para copiar.';
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).then(ok, reserva);
+    } else {
+      reserva();
+    }
+  }
+</script>
+</body>
+</html>
