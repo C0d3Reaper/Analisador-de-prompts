@@ -13,15 +13,15 @@ Ferramenta do treinamento de IA: a pessoa cola um prompt, o Gemini dá uma nota 
 
 ## Publicar no Cloudflare
 
-1. No painel do Cloudflare, abra **Workers & Pages > analisador-prompts**.
+1. No painel do Cloudflare, abra **Workers & Pages > analisador-de-prompts**.
 2. Vá em **Settings > Variables and Secrets > Add**, escolha o tipo **Secret**, nome `GEMINI_API_KEY`, e cole a chave do Google AI Studio. Salve.
-3. Cada push na branch `main` faz o deploy sozinho. O link fica em **Settings > Domains & Routes** (algo como `analisador-prompts.<sua-conta>.workers.dev`).
+3. Cada push na branch `main` faz o deploy sozinho. O link fica em **Settings > Domains & Routes** (algo como `analisador-de-prompts.<sua-conta>.workers.dev`).
 
 Opcional: uma variável `GEMINI_MODEL` com o nome de um modelo para tentar primeiro.
 
 ## Ver o que aconteceu
 
-Em **Workers & Pages > analisador-prompts > Logs** aparecem a ordem dos modelos e o tempo de cada chamada (ex.: `gemini-3.1-flash-lite -> 200 em 2100 ms`).
+Em **Workers & Pages > analisador-de-prompts > Logs** aparecem a ordem dos modelos e o tempo de cada chamada (ex.: `gemini-3.1-flash-lite -> 200 em 2100 ms`).
 
 ## Atenção
 

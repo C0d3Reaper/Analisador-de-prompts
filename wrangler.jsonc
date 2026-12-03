@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "analisador-prompts",
+  "name": "analisador-de-prompts",
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "assets": {
